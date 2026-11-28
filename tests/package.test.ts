@@ -109,24 +109,8 @@ describe("package integrity", () => {
     expect(packageJson.private).not.toBe(true);
   });
 
-  it("points package users to the official website", () => {
-    const homepage = new URL(packageJson.homepage ?? "");
-
-    expect(homepage.origin).toBe("https://www.netriskscan.com");
-    expect(homepage.pathname).toBe("/");
-  });
-
-  // npm's package page evidently sends no usable Referer when its "Homepage" link is followed, so the UTM tags are the ONLY
-  // way NetRiskScan can tell this traffic came from npm. Without them the visit is recorded as "direct".
-  it("tags the npm homepage link so the visit is attributed to npm", () => {
-    const { searchParams } = new URL(packageJson.homepage ?? "");
-
-    expect(Object.fromEntries(searchParams)).toEqual({
-      utm_source: "npm",
-      utm_medium: "referral",
-      utm_campaign: "sdk-js",
-      utm_content: "package-homepage",
-    });
+  it("points package users to the canonical NetRiskScan homepage", () => {
+    expect(packageJson.homepage).toBe("https://www.netriskscan.com/");
   });
 });
 
@@ -141,18 +125,11 @@ describe("README website links", () => {
     expect(websiteLinks.length).toBeGreaterThan(0);
   });
 
-  // Kept apart from the npm homepage's tags: the README is what GitHub visitors read, and mixing the two
-  // would make the two channels impossible to tell apart in NetRiskScan's traffic analytics.
-  it("tags every website link as GitHub README traffic, distinct from the npm homepage", () => {
+  it("keeps website links free of campaign tracking parameters", () => {
     for (const link of websiteLinks) {
-      expect(Object.fromEntries(new URL(link).searchParams)).toEqual({
-        utm_source: "github",
-        utm_medium: "referral",
-        utm_campaign: "sdk-js",
-        utm_content: "readme",
-      });
+      const parameterNames = [...new URL(link).searchParams.keys()];
+      expect(parameterNames.filter((name) => name.toLowerCase().startsWith("utm_"))).toEqual([]);
     }
-    expect(websiteLinks).not.toContain(packageJson.homepage);
   });
 });
 

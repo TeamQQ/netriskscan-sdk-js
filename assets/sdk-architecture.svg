@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="612" viewBox="0 0 1120 612" role="img" aria-labelledby="title desc">
+  <title id="title">NetRiskScan JavaScript SDK request and response flow</title>
+  <desc id="desc">Your application passes an IPv4 or IPv6 address to the official SDK, which calls the Developer API. NetRiskScan analyzes the address on its servers. Typed JSON returns through the SDK to your business logic, with risk index and band, proxy, VPN and Tor signals, datacenter and scanner flags, ASN, organization, network-level GeoIP, risk reasons and verified search crawler identity.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#0b2037"/>
+      <stop offset="1" stop-color="#070f1e"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#315878" stroke-opacity=".24"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#72e5f6"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="612" rx="18" fill="url(#background)"/>
+  <rect width="1120" height="612" rx="18" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1118" height="610" rx="17" fill="none" stroke="#2c5d7b" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="42" y="60" fill="#f3faff" font-size="30" font-weight="700">How an IP lookup works</text>
+    <text x="42" y="96" fill="#b8cfe2" font-size="19">Your application sends an address. NetRiskScan returns the evidence for your decision.</text>
+
+    <rect x="711" y="132" width="366" height="433" rx="15" fill="#0c233b" stroke="#28607e" stroke-dasharray="5 5"/>
+    <text x="735" y="163" fill="#91ecfa" font-size="15" font-weight="650" letter-spacing="2">NETRISKSCAN SERVERS</text>
+
+    <g fill="#10273d" stroke="#396984" stroke-width="1.5">
+      <rect x="42" y="185" width="246" height="133" rx="10"/>
+      <rect x="338" y="185" width="323" height="133" rx="10"/>
+      <rect x="735" y="185" width="318" height="133" rx="10"/>
+      <rect x="735" y="381" width="318" height="160" rx="10" fill="#113451" stroke="#60c8e4"/>
+      <rect x="338" y="362" width="323" height="203" rx="10"/>
+      <rect x="42" y="396" width="246" height="134" rx="10"/>
+    </g>
+
+    <g stroke="#72e5f6" stroke-width="2.4" marker-end="url(#arrow)" fill="none">
+      <path d="M296 251H328"/>
+      <path d="M670 251H726"/>
+      <path d="M894 326V370"/>
+      <path d="M726 463H671"/>
+      <path d="M329 463H298"/>
+    </g>
+
+    <g fill="#f2faff" font-size="23" font-weight="700">
+      <text x="62" y="225">Your application</text>
+      <text x="358" y="225" font-family="Consolas, Menlo, monospace">@netriskscan/sdk</text>
+      <text x="755" y="225">Developer API</text>
+      <text x="755" y="423">IP risk &amp; network</text>
+      <text x="755" y="450">intelligence</text>
+      <text x="358" y="397">Typed JSON response</text>
+      <text x="62" y="437">Your business logic</text>
+    </g>
+    <g fill="#c0d6e8" font-size="18">
+      <text x="62" y="258">Send one IPv4 or IPv6</text>
+      <text x="62" y="283">address per request.</text>
+      <text x="358" y="258">Official JavaScript / TypeScript</text>
+      <text x="358" y="283">client for the Developer API.</text>
+      <text x="755" y="258" font-family="Consolas, Menlo, monospace">GET /v1/ip-risk/{ip}</text>
+      <text x="755" y="283">HTTPS request</text>
+      <text x="755" y="482">Computes the risk index,</text>
+      <text x="755" y="507">classifications and reasons.</text>
+      <text x="62" y="470">Use the evidence in your</text>
+      <text x="62" y="495">own business rules.</text>
+    </g>
+    <g fill="#c8e1ed" font-size="17">
+      <text x="358" y="425">Risk index / band</text>
+      <text x="358" y="446">Proxy / VPN / Tor</text>
+      <text x="358" y="467">Datacenter / scanner</text>
+      <text x="358" y="488">ASN / organization</text>
+      <text x="358" y="509">Network-level GeoIP</text>
+      <text x="358" y="530">Risk reasons</text>
+      <text x="358" y="551">Verified search crawler identity</text>
+    </g>
+  </g>
+</svg>

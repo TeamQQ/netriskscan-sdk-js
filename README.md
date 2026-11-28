@@ -1,574 +1,167 @@
 # NetRiskScan SDK for JavaScript
 
-Official JavaScript and TypeScript SDK for the [NetRiskScan](https://www.netriskscan.com/?utm_source=github&utm_medium=referral&utm_campaign=sdk-js&utm_content=readme) API — IP
-lookup, IP risk scoring, IP reputation, and proxy/VPN/Tor/datacenter detection, plus network
-intelligence (ASN, organization, network-level location) for any IPv4 or IPv6 address. Works from
-Node.js, Bun, Deno, and Cloudflare Workers — anonymous access included, no signup required to try it.
+**Official JavaScript & TypeScript SDK for IP risk and network intelligence.**
+
+<!-- prettier-ignore -->
+[![npm version](https://img.shields.io/npm/v/@netriskscan/sdk.svg)](https://www.npmjs.com/package/@netriskscan/sdk) [![CI](https://github.com/TeamQQ/netriskscan-sdk-js/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TeamQQ/netriskscan-sdk-js/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/LICENSE) [![TypeScript declarations included](https://img.shields.io/badge/TypeScript-types%20included-3178C6.svg)](#typescript)
+
+![NetRiskScan JavaScript and TypeScript SDK for the IP Risk and Network Intelligence API, with an IPv4 and IPv6 network diagram and a checkIp example.](https://raw.githubusercontent.com/TeamQQ/netriskscan-sdk-js/main/assets/netriskscan-sdk-js-cover.png)
+
+<!-- prettier-ignore -->
+**Bring production-grade IP intelligence into your application.** Look up any IPv4 or IPv6 address and use typed IP reputation, proxy, VPN, Tor and network ownership signals in signup, login, checkout and abuse-review workflows. Zero runtime dependencies. Runs on Node.js 20+, Bun, Deno and Cloudflare Workers.
+
+<!-- prettier-ignore -->
+[Website](https://www.netriskscan.com/) · [Developer API](https://www.netriskscan.com/developer/docs) · [npm](https://www.npmjs.com/package/@netriskscan/sdk) · [GitHub](https://github.com/TeamQQ/netriskscan-sdk-js)
+
+## Install
 
 ```bash
 npm install @netriskscan/sdk
 ```
-
-```ts
-import { NetRiskScanClient } from "@netriskscan/sdk";
-
-const client = new NetRiskScanClient({});
-const result = await client.checkIp("8.8.8.8");
-
-console.log(result.risk.index, result.risk.band); // 95 "excellent" — higher is cleaner, not a threat score
-```
-
-[![CI](https://github.com/TeamQQ/netriskscan-sdk-js/actions/workflows/ci.yml/badge.svg)](https://github.com/TeamQQ/netriskscan-sdk-js/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@netriskscan/sdk.svg)](https://www.npmjs.com/package/@netriskscan/sdk)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-
-Typed end to end, zero runtime dependencies, built on `fetch`. Requires **Node.js 20 or newer** (for
-the global `fetch`), or any runtime that provides `fetch`.
-
----
-
-## Features
-
-- **Two endpoints, fully typed** — `checkIp()` and `getUsage()`, matching the `/v1` contract exactly.
-- **Zero runtime dependencies** — nothing but the platform's own `fetch`.
-- **A real error model** — eight classes under one base, so you can branch on what actually went wrong.
-- **Timeouts and cancellation** — per-request `timeoutMs`, plus your own `AbortSignal`, composed rather
-  than one overriding the other.
-- **Bounded automatic retries** — `429`/`502`/`503`/`504` only, exponential backoff with jitter,
-  honouring `Retry-After`.
-- **Live rate-limit and quota visibility** — parsed from every response, without touching the payload.
-- **Three-valued signals preserved** — `null` means _unknown_, and never silently becomes `false`.
-- **GeoIP location and risk reasons** — network-level location and server-generated assessment
-  explanations, both additive and backward-compatible with older API servers.
-- **ESM-first, runs anywhere `fetch` does** — Node.js 20+, Bun, Deno, Cloudflare Workers.
-
-## Use cases
-
-- Detect proxy, VPN, and Tor infrastructure before signup, login, or checkout
-- Evaluate IP reputation as one signal in a fraud-prevention pipeline
-- Distinguish verified search-engine crawlers from generic bot/scanner traffic
-- Inspect datacenter and hosting traffic separately from residential networks
-- Add network intelligence (ASN, organization, connection type) to abuse-prevention systems
-- Gate CI/CD or infrastructure checks on a minimum risk index
-
-## Installation
-
-```bash
-npm install @netriskscan/sdk
-```
-
-Requires **Node.js 20 or newer** (for the global `fetch`), or any runtime that provides `fetch`.
 
 ## Quick Start
 
+Set `NETRISKSCAN_API_KEY` in your server environment. Run this example in a TypeScript ESM project
+with Node.js 20 or later.
+
 ```ts
 import { NetRiskScanClient } from "@netriskscan/sdk";
 
-const client = new NetRiskScanClient({
-  apiKey: process.env.NETRISKSCAN_API_KEY!,
+const apiKey = process.env.NETRISKSCAN_API_KEY;
+if (!apiKey) throw new Error("Set NETRISKSCAN_API_KEY before starting the application.");
+
+const client = new NetRiskScanClient({ apiKey });
+const result = await client.checkIp("8.8.8.8");
+
+console.log({
+  index: result.risk.index,
+  band: result.risk.band,
+  proxy: result.flags.proxy,
+  vpn: result.flags.vpn,
+  tor: result.flags.tor,
+  asn: result.network.asn,
 });
-
-const result = await client.checkIp("66.249.87.5");
-
-console.log(result.risk.index); // 95      — higher is cleaner
-console.log(result.risk.band); //  "excellent"
-console.log(result.network.type); // "public_infrastructure"
-console.log(result.flags.proxyType); // null
-
-console.log(result.location?.country); // "United States"
-console.log(result.location?.city); //    "Mountain View"
-
-for (const reason of result.risk.reasons ?? []) {
-  console.log(reason.code, reason.severity);
-}
 ```
 
-## Authentication
+**Ready for production?** Connect your application to the NetRiskScan Developer API.
 
-Create an API key in the [NetRiskScan developer console](https://www.netriskscan.com/?utm_source=github&utm_medium=referral&utm_campaign=sdk-js&utm_content=readme). Keys look like
-`nrs_live_…`, and are shown **in full exactly once** — store yours immediately, because the server
-keeps only a hash and cannot recover it for you.
+<!-- prettier-ignore -->
+[**Get an API key**](https://www.netriskscan.com/developer/register) · [Read the API docs](https://www.netriskscan.com/developer/docs) · [Compare plans](https://www.netriskscan.com/pricing.html) · [Open the developer console](https://www.netriskscan.com/developer/dashboard)
+
+<!-- prettier-ignore -->
+[Features](#features) · [Production integration](#production-integration) · [Authentication](#authentication--usage) · [Billing](#billing--query-units) · [Response reference](#ip-risk-response) · [Error handling](#error-handling) · [FAQ](#faq)
+
+## What is NetRiskScan SDK?
+
+`@netriskscan/sdk` is the official, typed client for the NetRiskScan Developer API. Send an IPv4 or
+IPv6 address from your server. NetRiskScan analyzes the network and computes its risk assessment on
+the server. The SDK handles HTTP transport, typed responses, cancellation, retries and quota
+metadata. Your application decides how to use the returned signals.
+
+- **SaaS, marketplaces and e-commerce** can evaluate the network during registration, detect unusual
+  login context or route a checkout to additional review.
+- **Payments, fintech and fraud prevention** teams can use network indicators alongside account,
+  device and transaction evidence.
+- **API providers and security products** can identify verified search crawlers, inspect scanner
+  signals and enrich abuse investigations.
+- **Infrastructure and operations** teams can check hosting IP reputation and identify an address's
+  ASN, organization and network type before deploying services.
+
+Treat each result as one input to your business policy. Keep decisions about authentication,
+payments and fraud review in your own application.
+
+![Request and response flow from an IPv4 or IPv6 address through the official SDK to server-side NetRiskScan analysis, returning typed risk, network, GeoIP and crawler signals to application logic.](https://raw.githubusercontent.com/TeamQQ/netriskscan-sdk-js/main/assets/sdk-architecture.svg)
+
+## Features
+
+| Capability                       | What you can do with it                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| IP Risk Index                    | Assess network conditions with the server's 0–100 index, band and assessment grade. Higher values indicate a cleaner network. |
+| Proxy detection                  | Identify observed proxy traffic and inspect residential, ISP, mobile or datacenter proxy classifications.                     |
+| VPN and Tor detection            | Evaluate independent VPN and Tor indicators, including Tor exit-node intelligence.                                            |
+| Datacenter and scanner detection | Distinguish hosting infrastructure and review reported scanner or abuse signals.                                              |
+| ASN intelligence                 | Identify the autonomous system, network operator and connection type.                                                         |
+| GeoIP intelligence               | Use an approximate network-level country, region, city and time zone, when available.                                         |
+| Search crawler identity          | Recognize verified search-engine infrastructure such as Googlebot or Bingbot when reported.                                   |
+| Risk reasons                     | Explain the assessment with structured reason codes, categories and severities.                                               |
+| Usage monitoring                 | Track billing-period usage, request limits, remaining quota and request IDs.                                                  |
+
+## Production Integration
+
+Create one client in your backend, serverless function or Cloudflare Worker and reuse it across
+requests. Load the key from a server-side environment variable or Worker secret and pass it
+explicitly to the constructor. Keep keys out of public frontend code, React or Vue bundles, and
+GitHub commits.
+
+The following backend helper sets a per-attempt timeout, accepts the caller's cancellation signal,
+and surfaces retry timing and quota information to your service.
 
 ```ts
-const client = new NetRiskScanClient({ apiKey: "nrs_live_…" });
-```
+import { NetRiskScanClient, NetRiskScanRateLimitError, getResponseMeta } from "@netriskscan/sdk";
 
-The SDK sends it as `Authorization: Bearer <key>`. It never puts the key in a URL, and never includes
-it in an error message, stack trace, or log line.
+const apiKey = process.env.NETRISKSCAN_API_KEY;
+if (!apiKey) throw new Error("Set NETRISKSCAN_API_KEY before starting the application.");
 
-**The SDK does not read `process.env` for you.** Pass the key in explicitly. That keeps the client free
-of any Node-only assumption, so the same code runs in a Worker or a browser build.
+const client = new NetRiskScanClient({ apiKey, timeoutMs: 3_000, retries: 1 });
 
-Each key carries scopes: `ip-risk:read` for `checkIp()`, `usage:read` for `getUsage()`. A key missing
-the scope gets a `403`, surfaced as `NetRiskScanAuthenticationError`.
+export async function lookUpIp(ip: string, signal?: AbortSignal) {
+  try {
+    const result = await client.checkIp(ip, { signal });
+    const meta = getResponseMeta(result);
 
-### Anonymous access (no API key)
-
-`apiKey` is optional. Omit it entirely and `checkIp()` still works, on an anonymous tier capped at
-**30 requests/day per source IP**:
-
-```ts
-const client = new NetRiskScanClient({}); // no apiKey
-
-const result = await client.checkIp("8.8.8.8");
-console.log(result.usage); // { mode: "anonymous", dailyLimit: 30, used: 1, remaining: 29, resetAt: "…" }
-```
-
-Good for a quick trial or a CLI default; not a substitute for a key in anything you ship; `getUsage()`
-always needs one, since there is no account to report usage for. Calling it anonymously throws
-`NetRiskScanValidationError` locally, before any request is sent - read the `usage` field on
-`checkIp()`'s result instead, or `getResponseMeta()`'s `rateLimit`, which the API populates from the
-same `X-RateLimit-*` headers either way.
-
-Once the daily limit is hit, `checkIp()` throws `NetRiskScanRateLimitError` same as an authenticated
-`429` would, with a reminder appended to `error.message` pointing at the developer console.
-
-## Check an IP
-
-`checkIp()` is the SDK's IP lookup and IP reputation call — one request returns a risk score, network
-identity, proxy/VPN/Tor flags, and network-level location for the address.
-
-```ts
-const result = await client.checkIp("8.8.8.8");
-```
-
-```jsonc
-{
-  "requestId": "req_example",
-  "risk": {
-    "index": 95, // 0–100, higher = cleaner. null when unscoreable.
-    "band": "excellent", // excellent | good | fair | poor | high_risk | unknown
-    "assessmentGrade": "complete", // complete | partial | limited | insufficient
-    "reasons": [
-      // server-generated explanations - see "Risk reasons" below. Omitted on older servers.
-      { "code": "VERIFIED_SEARCH_CRAWLER", "category": "identity", "severity": "info" },
-      { "code": "PUBLIC_INFRASTRUCTURE", "category": "network", "severity": "info" },
-    ],
-  },
-  "network": {
-    "type": "public_infrastructure",
-    "profile": "search_crawler", // only when NetRiskScan holds its own record
-    "service": "Googlebot", // ditto — display text, not an identifier
-    "connectionType": "direct",
-    "asn": "AS15169",
-    "organization": "Google LLC",
-  },
-  "location": {
-    // network-level GeoIP - see "Location" below. undefined on older servers, null when unresolvable.
-    "countryCode": "US",
-    "country": "United States",
-    "regionCode": "CA",
-    "region": "California",
-    "city": "Mountain View",
-    "timeZone": "America/Los_Angeles",
-  },
-  "flags": {
-    "proxy": false,
-    "proxyType": null, // classification detail, populated only when proxy is true
-
-    "vpn": false,
-    "tor": false,
-    "datacenter": false,
-    "scanner": null,
-    "abuse": false,
-
-    "searchCrawler": true, // verified search-engine crawler identity - see below
-    "searchCrawlerName": "Googlebot",
-  },
-}
-```
-
-Final field names follow the server's `/v1/ip-risk/{ip}` contract as published.
-
-### The index is a cleanliness score, not a threat score
-
-`result.risk.index` is the IP risk score this API publishes for the address. **Higher is better.** `95`
-is an excellent network environment; `12` is a bad one. The band is classified server-side — read
-`risk.band` rather than re-deriving thresholds locally, so your UI can never disagree with the API.
-
-### `null` is not `false`
-
-Detection flags are three-valued: `proxy`, `vpn`, `tor`, `datacenter`, `scanner`, `abuse`, and
-`searchCrawler`.
-
-| Value   | Meaning                                                                       |
-| ------- | ----------------------------------------------------------------------------- |
-| `true`  | Detected.                                                                     |
-| `false` | Checked, and came back negative.                                              |
-| `null`  | **Unknown** — nothing that could answer did, or no source supports the check. |
-
-Render three states as three states. Collapsing `null` into "No" turns an unanswered question into a
-finding:
-
-```ts
-const label = (flag: boolean | null) => (flag === null ? "Unknown" : flag ? "Yes" : "No");
-```
-
-`proxyType` and `searchCrawlerName` are **not** `DetectionFlag`s — they are nullable classification
-strings published alongside a fact (see below), not the fact itself.
-
-`network.type === "public_infrastructure"` implies **nothing** about `flags.datacenter` — a public DNS
-resolver is routinely public infrastructure and not a datacenter.
-
-### Proxy, VPN, and Tor detection
-
-`flags.proxy`, `flags.vpn`, and `flags.tor` are NetRiskScan's core anonymity-detection signals —
-independent, three-valued facts published by the API and passed through unchanged:
-
-```ts
-const { proxy, vpn, tor } = result.flags;
-
-if (proxy || vpn || tor) {
-  console.log("anonymizing network detected", { proxy, vpn, tor });
-}
-```
-
-The SDK does not run its own proxy, VPN, or Tor detection locally — it transports and types the
-verdict NetRiskScan's Developer API already computed for the address.
-
-### Proxy type
-
-When `flags.proxy` is `true`, the server may publish a classification subtype in `flags.proxyType`:
-
-```ts
-result.flags.proxy; // true
-result.flags.proxyType; // "residential_proxy"
-```
-
-Known values: `residential_proxy`, `isp_proxy`, `mobile_proxy`, `datacenter_proxy`, `unknown_proxy`.
-`proxyType` is an open SDK vocabulary (see below) — always handle a value you don't recognize:
-
-```ts
-switch (result.flags.proxyType) {
-  case "residential_proxy":
-    break;
-  case "datacenter_proxy":
-    break;
-  default:
-    // null, or a value introduced by a newer API version
-    break;
-}
-```
-
-The SDK never infers `proxyType` from `proxy`, or vice versa — both are reported exactly as the server
-sends them.
-
-### Search crawler identity
-
-`flags.searchCrawler` and `flags.searchCrawlerName` report verified search-engine crawler
-infrastructure — an identity fact, published by NetRiskScan itself:
-
-```ts
-if (result.flags.searchCrawler === true) {
-  console.log(result.flags.searchCrawlerName); // "Googlebot", "Bingbot", "Applebot", ...
-}
-```
-
-`searchCrawlerName` is `string | null`, not a closed union — a crawler NetRiskScan adds support for
-later still renders here without an SDK upgrade.
-
-#### Crawler identity vs. scanner behaviour
-
-`flags.scanner` and `flags.searchCrawler` answer different questions, and the SDK never derives one
-from the other:
-
-- **`flags.scanner`** — behavioural / reputation intelligence: internet-scanning, crawling, or bot
-  behaviour a source actually observed.
-- **`flags.searchCrawler`** / **`flags.searchCrawlerName`** — verified infrastructure identity
-  published by NetRiskScan.
-
-`scanner: true` does **not** imply `searchCrawler: true` — most scanning traffic is not a search
-engine. All four combinations are valid and independently meaningful:
-
-```jsonc
-{ "scanner": true, "searchCrawler": true, "searchCrawlerName": "Googlebot" } // a verified crawler that also scans
-{ "scanner": true, "searchCrawler": false, "searchCrawlerName": null } // an ordinary scanner
-{ "scanner": null, "searchCrawler": true, "searchCrawlerName": "Applebot" } // identity confirmed, behaviour unevaluated
-{ "scanner": false, "searchCrawler": false, "searchCrawlerName": null } // neither
-```
-
-This overlaps with `network.profile` / `network.service` (e.g. `profile: "search_crawler"`,
-`service: "Googlebot"`) in the common case, but the two are reported independently — the SDK never
-generates `flags.searchCrawler` from `network.profile`, or `flags.searchCrawlerName` from
-`network.service`.
-
-### Datacenter and network intelligence
-
-`flags.datacenter` reports whether the address sits in hosting/datacenter infrastructure rather than a
-residential or mobile network, and `network.asn` / `network.organization` name the autonomous system and
-its operator:
-
-```ts
-console.log(result.flags.datacenter); // true | false | null
-console.log(result.network.asn, result.network.organization); // "AS15169" "Google LLC"
-```
-
-As with every other flag, `datacenter: null` means unknown, not "no" — see [Detection flags](#null-is-not-false)
-above. `network.type === "public_infrastructure"` implies nothing about `flags.datacenter`: a public DNS
-resolver is routinely public infrastructure and not a datacenter.
-
-### Location
-
-`result.location` is **network-level IP geolocation** — a GeoIP estimate derived from the address's
-network/ASN, published by NetRiskScan. It is **not** a device's GPS or real-time physical location: a
-VPN or proxy resolves to the exit network's location, not the end user's, and `region` / `city` are
-frequently `null` even when `country` is known.
-
-```ts
-console.log(result.location?.country); // "United States"
-console.log(result.location?.city); //    "Mountain View", or null
-```
-
-`location` has three distinct states, and the SDK never collapses one into another:
-
-| Value       | Meaning                                                               |
-| ----------- | --------------------------------------------------------------------- |
-| `undefined` | This API server does not yet publish `location`.                      |
-| `null`      | The server supports `location`, but no estimate is available.         |
-| An object   | Location intelligence is available (individual fields may be `null`). |
-
-### Risk reasons
-
-`result.risk.reasons` is a list of **stable, server-generated explanations** for the assessment —
-`RiskReason[]`, each with a `code`, `category`, and `severity`:
-
-```ts
-for (const reason of result.risk.reasons ?? []) {
-  switch (reason.code) {
-    case "RESIDENTIAL_PROXY_DETECTED":
-      // apply your own business policy
-      break;
-    case "TOR_EXIT_NODE":
-      // apply your own business policy
-      break;
-    default:
-      // Future reason codes must remain valid - always keep a default branch, because the
-      // vocabulary is intentionally extensible.
-      break;
+    return {
+      result,
+      requestId: meta?.requestId ?? result.requestId,
+      requestsRemaining: meta?.rateLimit.remaining,
+      unitsRemaining: meta?.quota.remaining,
+    };
+  } catch (error) {
+    if (error instanceof NetRiskScanRateLimitError) {
+      console.warn("NetRiskScan limit reached", {
+        code: error.code,
+        requestId: error.requestId,
+        retryAfterSeconds: error.retryAfter,
+      });
+    }
+    throw error;
   }
 }
 ```
 
-**A reason is not automatically proof of malicious behaviour.** `VPN_DETECTED` means VPN
-infrastructure was observed, nothing more. Some reasons are purely explanatory and informational —
-`VERIFIED_SEARCH_CRAWLER`, `PUBLIC_INFRASTRUCTURE`, and `RESIDENTIAL_NETWORK` typically carry
-`severity: "info"` and describe _why_ an assessment came out the way it did, not that something adverse
-was found. Don't assume every entry lowered `risk.index`.
+- Use [bounded concurrency](#batch-processing) for lists and size it against your plan's limit.
+  Apply a shared limit in your service when several callers can start lookups simultaneously.
+- Read [response metadata](#rate-limits) on successful lookups and use [account usage](#usage--quota)
+  for monitoring.
+- Use [typed errors](#error-handling) to distinguish invalid input, rejected credentials, rate
+  limits, timeouts and transport failures. Pass an [abort signal](#abort-requests) to bound the
+  entire retry sequence to your service's deadline.
 
-`reasons` has the same three-state semantics as `location`: `undefined` means the server hasn't
-published this field yet, `[]` means it has nothing to report this time, and a populated array is one or
-more explanations. `RiskReasonCode`, `RiskReasonCategory`, and `RiskReasonSeverity` are all open
-vocabularies (see below) — a code the SDK doesn't recognize yet still comes through unchanged.
+## Authentication & Usage
 
-Don't use `reasons` to re-implement NetRiskScan's scoring:
+1. [Create a developer account](https://www.netriskscan.com/developer/register) and open the
+   [developer console](https://www.netriskscan.com/developer/dashboard).
+2. In **API Keys**, create a key with the scopes your application needs.
 
-```ts
-// Don't do this - risk.index is already NetRiskScan's official score.
-let score = 100;
-if (result.flags.proxy) score -= 20;
-if (result.flags.tor) score -= 50;
-```
+   | Scope          | SDK methods                                                    |
+   | -------------- | -------------------------------------------------------------- |
+   | `ip-risk:read` | `checkIp()` and the individual lookups issued by `checkMany()` |
+   | `usage:read`   | `getUsage()`                                                   |
 
-Use `result.risk.index` for the score, and `reasons` for explanation, business rules, and audit trails.
+3. Copy the full `nrs_live_…` key when it appears. The console shows it in full once. Store it in a
+   server-side secret store. NetRiskScan keeps a hash and cannot recover the original key.
+4. Pass the value as `apiKey`. The SDK sends `Authorization: Bearer <key>` over HTTPS. A rejected
+   key or missing scope produces `NetRiskScanAuthenticationError` (HTTP `401` or `403`).
 
-### An unscoreable address is a success, not an error
+Use a scoped API key for production so calls use your developer account's quota. Review current
+prices, request limits and plan allowances on the [plans page](https://www.netriskscan.com/pricing.html).
+View actual account usage in the [Usage dashboard](https://www.netriskscan.com/developer/usage)
+or through [`getUsage()`](#usage--quota).
 
-Loopback, private, and reserved addresses return `200` with `risk.index === null`,
-`risk.band === null`, and `risk.assessmentGrade === "insufficient"`. The API declines to invent a
-score rather than reporting a fake one. Only a string that is not an IP at all produces `400`.
+### Anonymous Quick Trial
 
-```ts
-const result = await client.checkIp("127.0.0.1");
-if (result.risk.index === null) {
-  console.log("not scoreable:", result.risk.assessmentGrade); // "insufficient"
-}
-```
-
-### Open vocabularies
-
-`band`, `assessmentGrade`, `network.type`, `network.connectionType`, `network.profile`,
-`flags.proxyType`, and `risk.reasons[].code` / `.category` / `.severity` are typed as open unions: known
-values autocomplete and narrow, and a value the server adds later still type-checks and renders instead
-of crashing. Handle the unknown case, and never hard-code an exhaustive whitelist.
-
-`flags.searchCrawlerName` is a plain `string | null`, not an enum, so it needs no such handling — any
-crawler name the server sends renders as-is.
-
-### Several addresses at once
-
-```ts
-const results = await client.checkMany(["8.8.8.8", "1.1.1.1"], { concurrency: 5 });
-
-for (const entry of results) {
-  if (entry.ok) console.log(entry.ip, entry.data.risk.band);
-  else console.error(entry.ip, entry.error);
-}
-```
-
-> **This is a client-side loop, not a batch endpoint.** It issues one `GET /v1/ip-risk/{ip}` per
-> address and spends **one query unit per address**. The Developer API has no batch route today.
-> Keep `concurrency` at or below your plan's ceiling.
-
-Results come back in input order, and one failure never discards the addresses that succeeded.
-
-## Usage / Quota
-
-```ts
-const usage = await client.getUsage();
-
-console.log(usage.plan); // "growth"
-console.log(usage.units.used, usage.units.limit, usage.units.remaining);
-console.log(usage.period.start, usage.period.end);
-console.log(usage.rateLimit.requestsPerMinute);
-```
-
-`getUsage()` consumes no query units. `checkIp()` consumes exactly one per call — **cache hits
-included**.
-
-## Error Handling
-
-Every error extends `NetRiskScanError`, so one `catch` separates SDK failures from bugs in your code.
-
-```
-NetRiskScanError
-├── NetRiskScanConfigurationError   bad client options — thrown before any request
-├── NetRiskScanValidationError      bad argument — no request sent, no unit spent
-├── NetRiskScanAuthenticationError  401 / 403
-├── NetRiskScanRateLimitError       429 — rate limit or quota
-├── NetRiskScanApiError             any other non-2xx
-├── NetRiskScanTimeoutError         timeoutMs elapsed
-└── NetRiskScanNetworkError         never reached the server
-```
-
-Each carries `status`, `code`, and `requestId` where the API supplied them.
-
-```ts
-import {
-  NetRiskScanClient,
-  NetRiskScanRateLimitError,
-  NetRiskScanAuthenticationError,
-  NetRiskScanError,
-} from "@netriskscan/sdk";
-
-try {
-  const result = await client.checkIp("8.8.8.8");
-  console.log(result.risk.index, result.risk.band);
-} catch (error) {
-  if (error instanceof NetRiskScanRateLimitError) {
-    console.error(`Rate limited — retry in ${error.retryAfter ?? "?"}s`);
-  } else if (error instanceof NetRiskScanAuthenticationError) {
-    console.error("Check your API key and its scopes:", error.code);
-  } else if (error instanceof NetRiskScanError) {
-    console.error(`${error.status ?? "?"} ${error.code ?? ""} — quote ${error.requestId}`);
-  }
-  throw error;
-}
-```
-
-**Always keep `requestId`.** Quoting it in a support request is what lets NetRiskScan trace your exact
-call.
-
-### Error codes
-
-| Status | `code`                    | Meaning                                                        |
-| ------ | ------------------------- | -------------------------------------------------------------- |
-| 400    | `invalid_ip`              | Not a valid IPv4 / IPv6 address                                |
-| 400    | `invalid_request`         | Unsupported query parameter, or body too large                 |
-| 400    | `unsupported_parameter`   | Cache-refresh parameters are not supported                     |
-| 401    | `invalid_api_key`         | Missing, malformed, or unknown key                             |
-| 403    | `api_key_disabled`        | Key disabled, revoked, or expired; or account/plan unavailable |
-| 403    | `scope_not_allowed`       | Key lacks the scope this endpoint needs                        |
-| 404    | `not_found`               | No such path                                                   |
-| 404    | `feature_not_available`   | Capability not open yet (e.g. batch)                           |
-| 429    | `rate_limit_exceeded`     | Per-minute request limit hit                                   |
-| 429    | `quota_exceeded`          | Billing-period quota exhausted                                 |
-| 503    | `temporarily_unavailable` | Transient server-side or upstream failure                      |
-
-## Rate Limits
-
-Every `/v1/*` response carries a live snapshot in its headers. Read it with `getResponseMeta()`, which
-returns metadata **without modifying the response payload** — the object you get from `checkIp()`
-still serialises byte-for-byte as the API sent it.
-
-```ts
-import { getResponseMeta } from "@netriskscan/sdk";
-
-const result = await client.checkIp("8.8.8.8");
-const meta = getResponseMeta(result);
-
-meta?.rateLimit; // { limit: 120, remaining: 118, reset: 1793491260 }
-meta?.quota; // { limit: 50000, used: 12450, remaining: 37550 }
-meta?.requestId; // "req_8f3ab21c9dab"
-```
-
-Parsed from `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `X-Quota-Limit`,
-`X-Quota-Used`, `X-Quota-Remaining`, and `X-Request-Id`. A field is `undefined` when the server did not
-send that header — never a fabricated `0`.
-
-Watch `remaining` and slow down before you hit `429`, rather than waiting to be rejected.
-
-### Automatic retries
-
-Retried: **`429`, `502`, `503`, `504`**, and transient transport failures.
-Never retried: **`400`, `401`, `403`, `404`, `409`, `422`** — repeating them cannot help.
-
-Backoff is exponential with jitter (≈250 ms, 500 ms, 1000 ms), and a server-sent `Retry-After` always
-wins over the SDK's own schedule.
-
-```ts
-new NetRiskScanClient({
-  apiKey,
-  retries: 2, // extra attempts after the first (default 2)
-  maxRetryDelayMs: 10_000, // longest single backoff to sleep through (default 10s)
-});
-```
-
-If `Retry-After` exceeds `maxRetryDelayMs`, the SDK **stops rather than blocking** and throws
-`NetRiskScanRateLimitError` with `retryAfter` set, so scheduling a long wait stays your decision.
-
-Only `GET` and `HEAD` are ever retried automatically, so a future non-idempotent endpoint cannot
-inherit retries and double-charge your quota.
-
-> The SDK respects rate limits. It does not rotate keys, fan out across credentials, or work around
-> quotas, and it never will.
-
-## Timeouts
-
-`timeoutMs` (default `10000`) applies **per attempt**, covering the response body as well as the
-headers.
-
-```ts
-const client = new NetRiskScanClient({ apiKey, timeoutMs: 5_000 });
-```
-
-Timeouts are not retried, so your worst case stays bounded rather than multiplying by the retry count.
-An elapsed budget throws `NetRiskScanTimeoutError`, which is distinct from both a network failure and
-your own cancellation.
-
-## Abort Requests
-
-Pass your own `AbortSignal`. It is composed with the SDK's timeout, never replaced — and the SDK never
-aborts a signal you own.
-
-```ts
-const controller = new AbortController();
-setTimeout(() => controller.abort(), 2_000);
-
-const result = await client.checkIp("1.1.1.1", { signal: controller.signal });
-```
-
-When you abort, **your own reason is rethrown untouched** — it is never relabelled as a NetRiskScan
-server failure. That keeps the three failure modes cleanly apart:
-
-| Cause               | What you catch                                 |
-| ------------------- | ---------------------------------------------- |
-| You aborted         | Your abort reason (an `AbortError` by default) |
-| `timeoutMs` elapsed | `NetRiskScanTimeoutError`                      |
-| Connection failed   | `NetRiskScanNetworkError`                      |
-
-A signal passed to `checkMany()` cancels every request still in flight.
-
-## IP Intelligence Schema 1.6.0
+Omit `apiKey` to try `checkIp()` without an account. The Developer API allows up to **30 lookups per
+day per source IP**. The lookup's `usage` object reports `mode`, `dailyLimit`, `used`, `remaining` and
+`resetAt`.
 
 ```ts
 import { NetRiskScanClient } from "@netriskscan/sdk";
@@ -576,214 +169,441 @@ import { NetRiskScanClient } from "@netriskscan/sdk";
 const client = new NetRiskScanClient();
 const result = await client.checkIp("8.8.8.8");
 
-console.log("IP Risk Index:", result.risk.index);
-console.log("Domain:", result.network.domain);
-console.log("Range:", result.network.range);
+console.log(result.usage?.remaining, result.usage?.resetAt);
+```
 
-if (result.location) {
-  console.log("Continent Code:", result.location.continentCode);
-  console.log("Continent:", result.location.continent);
-  console.log("Postal Code:", result.location.postalCode);
+Read the daily counter from `result.usage` or the rate-limit headers via `getResponseMeta()`.
+Anonymous `getUsage()` throws `NetRiskScanValidationError` before sending a request. A daily-limit
+`429` surfaces as `NetRiskScanRateLimitError` with a pointer to the developer console. Omit the key
+for anonymous access. A blank key throws `NetRiskScanConfigurationError`.
 
-  const { latitude, longitude } = result.location;
-  if (typeof latitude === "number" && typeof longitude === "number") {
-    console.log("Coordinates:", latitude, longitude);
+## Billing & Query Units
+
+| Operation                       | Query units                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `checkIp(ip)`                   | One unit per lookup, including API-side cache hits.                                          |
+| `checkMany(ips)`                | One unit per individually requested IP. The SDK calls the single-IP endpoint for each entry. |
+| `getUsage()`                    | Zero query units.                                                                            |
+| IP rejected by local validation | Zero query units because the SDK sends no request.                                           |
+
+The SDK sends each lookup to the API and keeps no result cache. Authenticated lookups draw from
+the account's quota, and anonymous lookups draw from the daily source-IP allowance. Live counters
+are available through [response headers](#rate-limits) and [account usage](#usage--quota).
+
+## IP Risk Response
+
+`checkIp(ip, { signal })` returns a `Promise<IpRiskResult>`. Pass a single IPv4 or IPv6 address as
+a string. The exported `isValidIp()` performs the same local syntax check the client uses before
+sending a lookup.
+
+```ts
+import { isValidIp } from "@netriskscan/sdk";
+
+console.log(isValidIp("8.8.8.8"), isValidIp("2001:4860:4860::8888"));
+```
+
+Illustrative API response for a verified crawler address. Live values depend on the address and
+the evidence available at lookup time.
+
+```json
+{
+  "requestId": "req_example",
+  "risk": {
+    "index": 95,
+    "band": "excellent",
+    "assessmentGrade": "complete",
+    "reasons": [
+      { "code": "VERIFIED_SEARCH_CRAWLER", "category": "identity", "severity": "info" },
+      { "code": "PUBLIC_INFRASTRUCTURE", "category": "network", "severity": "info" }
+    ]
+  },
+  "network": {
+    "type": "public_infrastructure",
+    "profile": "search_crawler",
+    "service": "Googlebot",
+    "connectionType": "direct",
+    "asn": "AS15169",
+    "organization": "Google LLC"
+  },
+  "location": {
+    "countryCode": "US",
+    "country": "United States",
+    "regionCode": "CA",
+    "region": "California",
+    "city": "Mountain View",
+    "timeZone": "America/Los_Angeles"
+  },
+  "flags": {
+    "proxy": false,
+    "proxyType": null,
+    "vpn": false,
+    "tor": false,
+    "datacenter": false,
+    "scanner": null,
+    "abuse": false,
+    "searchCrawler": true,
+    "searchCrawlerName": "Googlebot"
   }
 }
 ```
 
-- `network.domain` is the verified registrable domain of the network operator, such as `google.com`.
-  It is not a hosted website, cloud customer's domain, PTR hostname, or a guess from the organization.
-- `network.range` is the canonical IPv4 or IPv6 CIDR prefix containing the queried address. The SDK
-  passes it through without calculating or validating network membership.
-- `location.continentCode` and `location.continent` use the API's UN geographic classification; the
-  continent name is English. `postalCode` stays a string, preserving leading zeros such as `"00501"`.
-- Latitude and longitude are approximate network coordinates, not device GPS. Latitude ranges from
-  -90 to 90 and longitude from -180 to 180. The server publishes them as a pair; anycast addresses may
-  have `null` coordinates because there is no reliable single location.
-- All seven fields are optional and nullable: `undefined` means the server omitted the field (for
-  example, an older API), while `null` means it supplied the field but could not reliably determine
-  its value. Numeric `0` is a valid coordinate; use the numeric checks above, not truthiness or
-  `value || null`.
+**A higher `risk.index` indicates a cleaner network environment.** Use the API's `risk.band`
+directly for classification. Known bands are `excellent`, `good`, `fair`, `poor`, `high_risk` and
+`unknown`. Assessment grades are `complete`, `partial`, `limited` and `insufficient`.
 
-The SDK preserves the response exactly, including partial location data and unknown future fields.
-It never infers domains, fills in missing geolocation, or completes missing coordinate pairs.
-Schema 1.6.0 is the API contract version, independent of the npm package version.
+Loopback, private and reserved addresses can return HTTP `200` with `risk.index: null`,
+`risk.band: null` and `risk.assessmentGrade: "insufficient"`. Treat that as an unscored result.
+Invalid IP syntax raises a local validation error.
+
+### Detection Flags
+
+`proxy`, `vpn`, `tor`, `datacenter`, `scanner`, `abuse` and `searchCrawler` each have three states.
+
+| Value   | Meaning                                          |
+| ------- | ------------------------------------------------ |
+| `true`  | Detected.                                        |
+| `false` | Evaluated with a negative result.                |
+| `null`  | Unknown. The evidence is insufficient to answer. |
+
+Preserve `null` as unknown in storage, UI and decision rules. For a display label, handle it
+explicitly.
+
+```ts
+const label = (flag: boolean | null) => (flag === null ? "Unknown" : flag ? "Yes" : "No");
+```
+
+Proxy, VPN and Tor flags are independent server observations. `proxyType` and `searchCrawlerName`
+are nullable strings that provide detail about the corresponding detection.
+
+### Proxy Type
+
+When `flags.proxy` is `true`, the API may report `flags.proxyType` as `residential_proxy`,
+`isp_proxy`, `mobile_proxy`, `datacenter_proxy` or `unknown_proxy`. Allow `null` and future strings.
+The SDK passes both fields through independently.
+
+### Search Crawler Identity
+
+`flags.searchCrawler` records verified search-engine infrastructure. `flags.searchCrawlerName` is
+`string | null`, so new crawler names can travel through the same SDK version. `flags.scanner`
+records observed scanning or bot behavior. A verified crawler can also scan, and an ordinary
+scanner can have no verified identity. The API also reports `network.profile` and
+`network.service` independently. The latter is display text. Both keys are optional and can be
+omitted when the server has no record.
+
+### Datacenter and Network Intelligence
+
+Use `flags.datacenter` for hosting infrastructure and read `network.asn`, `network.organization`
+and `network.connectionType` for attribution. Evaluate `network.type` and `flags.datacenter`
+independently. For example, a public DNS resolver may be classified as `public_infrastructure`
+with `flags.datacenter` set to `false`.
+
+### GeoIP Location
+
+`location` reports an approximate network-level GeoIP estimate. VPN and proxy lookups describe the
+exit network's location. Device GPS and live physical location are outside the scope of an IP lookup.
+
+| Value       | Meaning                                                                            |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `undefined` | The API omitted the `location` field, for example on an older server.              |
+| `null`      | The API could find no estimate for this address.                                   |
+| Object      | An estimate is available. Individual fields such as region and city may be `null`. |
+
+### Risk Reasons
+
+`risk.reasons` may contain server-generated `RiskReason` records with a `code`, `category` and
+`severity`. An omitted field is `undefined`. An empty array indicates that the server reported no
+reasons. Use reasons to explain the result, support audits and inform business rules. Keep
+`risk.index` as the server's score.
+
+A reason such as `VPN_DETECTED` describes observed infrastructure. Reasons including
+`VERIFIED_SEARCH_CRAWLER` or `PUBLIC_INFRASTRUCTURE` can be informational (`severity: "info"`).
+The supporting evidence and your application context determine how to use each reason.
+
+### Open Vocabularies
+
+`risk.band`, `risk.assessmentGrade`, `network.type`, `network.connectionType`, `network.profile`,
+`flags.proxyType` and the three risk reason fields are open TypeScript unions. Known values
+autocomplete. Preserve strings introduced by a newer API and include a default branch when
+matching known values. Crawler names are plain strings when present.
+
+### IP Intelligence Schema 1.6.0
+
+The SDK source on `main` exposes the following additive fields. The API schema and npm package
+have independent version numbers. Check the declarations shipped with your installed package.
+
+| Field                                             | Meaning                                                                                                                                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `network.domain`                                  | Verified registrable domain of the network operator, such as `google.com`. It describes the operator and excludes customer or hosted domains, PTR hostnames and inferred values. |
+| `network.range`                                   | Canonical IPv4 or IPv6 CIDR prefix containing the queried address, supplied by the API. The SDK passes it through without computing or checking containment.                     |
+| `location.continentCode` and `location.continent` | Code and English name using the API's UN geographic classification.                                                                                                              |
+| `location.postalCode`                             | Postal code string, preserving leading zeros such as `"00501"`.                                                                                                                  |
+| `location.latitude` and `location.longitude`      | Approximate network coordinates, published as a pair by the API. Ranges are −90 to 90 and −180 to 180 respectively. Anycast addresses may have unknown coordinates.              |
+
+All seven fields are optional and nullable. `undefined` indicates omission and `null` indicates an
+unknown value. Keep zero coordinates by testing their type. The SDK preserves partial objects and
+additional response fields as supplied.
+
+```ts
+console.log(result.network.domain, result.network.range);
+
+const latitude = result.location?.latitude;
+const longitude = result.location?.longitude;
+if (typeof latitude === "number" && typeof longitude === "number") {
+  console.log(latitude, longitude);
+}
+```
+
+## Batch Processing
+
+`checkMany()` is a client-side concurrency helper. The Developer API exposes the single-address
+route, and the helper calls it once per address before any applicable retry. Each lookup uses one
+query unit, including repeated addresses. Concurrency defaults to `5` and must be an integer of at
+least `1`. Set it at or below your plan's concurrency ceiling.
+
+```ts
+const results = await client.checkMany(["8.8.8.8", "1.1.1.1"], { concurrency: 2 });
+
+for (const entry of results) {
+  if (entry.ok) console.log(entry.ip, entry.data.risk.band);
+  else console.error(entry.ip, entry.error);
+}
+```
+
+The returned `BatchResult<IpRiskResult>[]` preserves input order. Errors are recorded per address,
+so successful lookups stay available when another entry fails. Pass `signal` to cancel in-flight work.
+
+## Usage & Quota
+
+`getUsage({ signal })` reads your plan code, billing period, unit counters and requests-per-minute
+limit. It needs the `usage:read` scope and consumes zero query units.
+
+```ts
+const usage = await client.getUsage();
+
+console.log(usage.plan, usage.period.start, usage.period.end);
+console.log(usage.units.used, usage.units.limit, usage.units.remaining);
+console.log(usage.rateLimit.requestsPerMinute);
+```
+
+## Error Handling
+
+The SDK exports `NetRiskScanError` and seven subclasses. API errors carry `status`, `code` and
+`requestId` when available. Include the request ID when contacting support.
+
+| Class                            | When it is raised                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `NetRiskScanConfigurationError`  | Invalid client options or unavailable `fetch`.                               |
+| `NetRiskScanValidationError`     | Invalid IP, invalid batch concurrency or anonymous `getUsage()`.             |
+| `NetRiskScanAuthenticationError` | HTTP `401` or `403`, including missing scopes.                               |
+| `NetRiskScanRateLimitError`      | HTTP `429`. Exposes `retryAfter` in seconds, plus `rateLimit` and `quota`.   |
+| `NetRiskScanApiError`            | Other non-2xx HTTP responses.                                                |
+| `NetRiskScanTimeoutError`        | The SDK's per-attempt deadline expired. Exposes `timeoutMs`.                 |
+| `NetRiskScanNetworkError`        | A transport failure, malformed JSON or unexpected successful response shape. |
+
+Thrown cancellation reasons are described in [Abort Requests](#abort-requests). See the
+[error-handling example](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/examples/error-handling.ts)
+for routing failures by class and code.
+
+### Error Codes
+
+| HTTP status | Code                      | Meaning                                                                        |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------ |
+| 400         | `invalid_ip`              | Invalid IPv4 or IPv6 syntax. The SDK also uses this code for local validation. |
+| 400         | `invalid_request`         | Unsupported query parameter or request body too large.                         |
+| 400         | `unsupported_parameter`   | Unsupported parameters such as cache-refresh options.                          |
+| 401         | `invalid_api_key`         | Missing, malformed or unknown key.                                             |
+| 403         | `api_key_disabled`        | Disabled, revoked or expired key, or unavailable account or plan.              |
+| 403         | `scope_not_allowed`       | The endpoint's required scope is missing.                                      |
+| 404         | `not_found`               | Unknown route.                                                                 |
+| 404         | `feature_not_available`   | Unavailable capability.                                                        |
+| 429         | `rate_limit_exceeded`     | Per-minute request ceiling reached.                                            |
+| 429         | `quota_exceeded`          | Billing-period quota exhausted.                                                |
+| 503         | `temporarily_unavailable` | Transient server or upstream failure.                                          |
+
+API error codes form an open vocabulary. Allow for new values.
+
+## Rate Limits
+
+`getResponseMeta()` reads parsed response headers from the original object returned by
+`checkIp()` or `getUsage()`. The extra data is non-enumerable, so it stays out of serialization
+and is unavailable on a JSON round trip.
+
+```ts
+import { getResponseMeta } from "@netriskscan/sdk";
+
+const result = await client.checkIp("8.8.8.8");
+const meta = getResponseMeta(result);
+
+console.log(meta?.requestId, meta?.status, meta?.rateLimit, meta?.quota);
+```
+
+- `rateLimit` reads `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`
+  (Unix seconds).
+- `quota` reads `X-Quota-Limit`, `X-Quota-Used` and `X-Quota-Remaining`.
+- `requestId` reads `X-Request-Id`. Missing headers produce `undefined`. `status` is the HTTP
+  response status.
+
+Use `remaining` to pace traffic. A `429` can signal the request window, account quota or anonymous
+allowance. Read the error code and counters to decide when to continue.
+
+### Automatic Retries
+
+The SDK retries idempotent `GET` and `HEAD` requests on `429`, `502`, `503`, `504` or transport
+failures. Both SDK endpoints use `GET`. The default `retries: 2` permits two additional attempts.
+Other status codes, validation and authentication failures, caller cancellation and SDK timeouts
+end the call immediately.
+
+Backoff starts at roughly 250 ms and doubles with jitter. For retryable HTTP responses, a
+`Retry-After` value in seconds takes precedence. If the HTTP backoff exceeds `maxRetryDelayMs`
+(default 10,000 ms), the SDK throws the HTTP error immediately. For `429`, inspect
+`NetRiskScanRateLimitError.retryAfter` to schedule any longer wait. Transport retries use local
+exponential backoff.
+
+## Timeouts
+
+Set `timeoutMs` on `NetRiskScanClient`. It defaults to 10,000 ms **per attempt**, covering response
+headers and body. An SDK timeout raises `NetRiskScanTimeoutError` and ends the retry sequence.
+Use a caller signal for a deadline spanning all attempts and retry waits.
+
+## Abort Requests
+
+Pass `signal` to `checkIp()`, `getUsage()` or `checkMany()`. The SDK combines it with the attempt
+timeout and respects it during retry waits.
+
+```ts
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 2_000);
+
+try {
+  const result = await client.checkIp("1.1.1.1", { signal: controller.signal });
+  console.log(result.risk.band);
+} finally {
+  clearTimeout(timer);
+}
+```
+
+Caller cancellation propagates the abort reason, typically an `AbortError`. Inspect
+`signal.aborted` when distinguishing cancellation from an SDK timeout or transport failure.
+A shared signal cancels all current lookups in that `checkMany()` call. The helper reports those
+failures in its per-address results.
 
 ## TypeScript
 
-Types are generated from the source and ship with the package — no `@types/*` needed.
+Declarations ship with the ESM package and support strict TypeScript. Common public types include
+`IpRiskResult`, `IpRisk`, `IpFlags`, `IpNetwork`, `IpLocation`, `DetectionFlag`, `ProxyType`,
+`RiskReason`, `UsageResult`, `ResponseMeta`, `BatchResult`, `NetRiskScanClientOptions`,
+`RequestOptions` and `CheckManyOptions`. `VERSION` is exported alongside `NetRiskScanClient`,
+`getResponseMeta()` and `isValidIp()`. See the [full exports](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/src/index.ts).
 
-```ts
-import type {
-  IpRiskResult,
-  UsageResult,
-  RiskBand,
-  AssessmentGrade,
-  NetworkType,
-  ConnectionType,
-  ProxyType,
-  DetectionFlag,
-  ResponseMeta,
-  IpLocation,
-  IpNetwork,
-  RiskReason,
-  RiskReasonCode,
-  RiskReasonCategory,
-  RiskReasonSeverity,
-} from "@netriskscan/sdk";
-```
-
-Built under `strict`, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. The public
-surface contains no `any`.
-
-Note that `network.profile` and `network.service` are **optional** — the server omits the keys
-entirely rather than sending `null` when it holds no record — so read them defensively.
-
-## Examples
-
-Runnable scripts in [`examples/`](./examples):
-
-| File                                                | Shows                                          |
-| --------------------------------------------------- | ---------------------------------------------- |
-| [`basic.ts`](./examples/basic.ts)                   | Look up one address and render every field     |
-| [`usage.ts`](./examples/usage.ts)                   | Plan, quota, and rate-limit ceiling            |
-| [`abort.ts`](./examples/abort.ts)                   | Cancellation, timeouts, and telling them apart |
-| [`error-handling.ts`](./examples/error-handling.ts) | Every error class, and how to react            |
-
-```bash
-NETRISKSCAN_API_KEY=nrs_live_… npx tsx examples/basic.ts 8.8.8.8
-```
+Constructor options include `apiKey`, `timeoutMs`, `retries`, `maxRetryDelayMs`, `baseUrl`,
+`userAgent` and `fetch`. The default base URL is `https://api.netriskscan.com` and the default user
+agent is `@netriskscan/sdk/<version>`. Pass a custom `FetchLike` implementation for tests or
+instrumentation. It defaults to `globalThis.fetch`. The SDK itself reads no environment variables.
 
 ## Supported Runtimes
 
-Node.js 20+ is the primary target for this IP reputation and IP lookup client, but the same build runs
-unmodified as a Bun or Deno client, or inside a Cloudflare Worker — anywhere the platform provides
-`fetch`.
+| Runtime            | Integration                                                               |
+| ------------------ | ------------------------------------------------------------------------- |
+| Node.js 20+        | Primary target. CI covers Node.js 20 and 22.                              |
+| Bun                | Use the ESM package and Bun's standard `fetch`.                           |
+| Deno               | Use `npm:@netriskscan/sdk` with network permission for the Developer API. |
+| Cloudflare Workers | Use the same package and pass a Worker secret as `apiKey`.                |
 
-| Runtime            | Status                                        |
-| ------------------ | --------------------------------------------- |
-| Node.js 20+        | Primary target, tested in CI on 20 and 22     |
-| Bun / Deno         | Supported — built on standard `fetch`         |
-| Cloudflare Workers | Supported                                     |
-| Browsers           | Technically works, but see **Security** first |
-
-The package imports nothing from `node:*`, touches no filesystem, and reads no environment variable.
-
-Need a different transport? Inject one:
-
-```ts
-new NetRiskScanClient({ apiKey, fetch: myInstrumentedFetch });
-```
+The SDK uses standard `fetch` and `AbortSignal`, with no `node:*` imports, filesystem access or
+runtime dependencies. The production Developer API is intended for server-side integrations.
+Cross-origin browser requests are blocked by the API's CORS policy.
 
 ## Security
 
-> **Do not expose API keys in browser-side public code.**
+Keep the API key in a backend, serverless function, Cloudflare Worker or Next.js server route.
+Never commit a key to GitHub or ship it in a browser bundle. Expose only the result fields your
+frontend needs. Revoke and replace an exposed key in the developer console.
 
-A key shipped to a browser is a key you have given away — anyone can read it out of your bundle or
-network tab, and spend your quota. This applies equally to React, Vue, Svelte, and Next.js **client**
-components.
-
-Call the Developer API from somewhere you control instead:
-
-- a backend service or API route
-- a serverless function
-- a Cloudflare Worker
-- a Next.js **server** component or route handler
-
-then pass only the result to your frontend.
-
-The API also sends no CORS headers, so a browser cannot call it cross-origin regardless — server-side
-usage is the supported path, not merely the recommended one.
-
-Other guarantees:
-
-- The API key never appears in a URL, error message, stack trace, or log.
-- The SDK is **silent by default** — it never writes to `console`, and `no-console` is enforced by lint.
-- No results are cached. Risk data changes, and the SDK will not decide a caching policy for you; add
-  one in your own layer if you need it, with a TTL you have chosen deliberately.
-
-To report a vulnerability, see [SECURITY.md](./SECURITY.md).
+The SDK places credentials in the authorization header and emits no console logs. Keep keys out
+of your own logs, telemetry and custom transports. Use the official HTTPS API or a trusted
+endpoint when configuring `baseUrl`. See the [security policy](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/SECURITY.md).
 
 ## API Documentation
 
-- Base URL: `https://api.netriskscan.com`
-- `GET /v1/ip-risk/{ip}` — scope `ip-risk:read`, 1 query unit
-- `GET /v1/usage` — scope `usage:read`, free
+The client uses the public Developer API at `https://api.netriskscan.com`. Both routes use `GET`
+and accept inputs through the path, headers or request options. The API rejects query parameters
+on `/v1/*`.
 
-This SDK talks only to the public `/v1` Developer API. Risk scoring happens server-side; the SDK
-transports and types the published result, and computes nothing locally.
+| Route                  | Authentication                                         |
+| ---------------------- | ------------------------------------------------------ |
+| `GET /v1/ip-risk/{ip}` | Anonymous allowance or bearer key with `ip-risk:read`. |
+| `GET /v1/usage`        | Bearer key with `usage:read`.                          |
 
-## NetRiskScan ecosystem
+See the [Developer API reference](https://www.netriskscan.com/developer/docs) for the HTTP contract
+and the [scoring methodology](https://www.netriskscan.com/#methodology) for how the index is produced.
 
-- **JavaScript / TypeScript SDK** (this package) — `npm install @netriskscan/sdk`
-- **CLI** — [`netriskscan-cli`](https://github.com/TeamQQ/netriskscan-cli), wraps the same API for the terminal:
-  ```bash
-  npx netriskscan-cli check 8.8.8.8
-  ```
-- **Website / Developer API** — [netriskscan.com](https://www.netriskscan.com/?utm_source=github&utm_medium=referral&utm_campaign=sdk-js&utm_content=readme)
-- **GitHub** — [github.com/TeamQQ](https://github.com/TeamQQ)
+## Examples
 
-<!-- A Python SDK is in development. Once it is published to PyPI, add it here as:
-- **Python SDK** — [`netriskscan`](https://pypi.org/project/netriskscan/) on PyPI ([source](https://github.com/TeamQQ/netriskscan-sdk-python))
-  ```bash
-  pip install netriskscan
-  ```
--->
+| Example                                                                                                | Shows                                                                    |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [basic.ts](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/examples/basic.ts)                   | IP lookup, three-state flags, location, risk reasons and quota metadata. |
+| [usage.ts](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/examples/usage.ts)                   | Account plan, usage, billing period and rate-limit ceiling.              |
+| [abort.ts](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/examples/abort.ts)                   | Cancellation, timeouts and a shared batch signal.                        |
+| [error-handling.ts](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/examples/error-handling.ts) | Handling typed SDK errors and preserving the request ID.                 |
 
-Get an API key from the [NetRiskScan developer console](https://www.netriskscan.com/developer/register?utm_source=github&utm_medium=referral&utm_campaign=sdk-js&utm_content=readme) — anonymous access works without one, see [Anonymous access](#anonymous-access-no-api-key) above.
+From the repository checkout, set `NETRISKSCAN_API_KEY` in your environment and run an example.
+
+```bash
+npx tsx examples/basic.ts 8.8.8.8
+```
+
+## NetRiskScan Ecosystem
+
+| Product                                                                       | Use it for                                                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Developer API](https://www.netriskscan.com/developer/docs)                   | Direct HTTP access to IP risk and network intelligence.                   |
+| [JavaScript and TypeScript SDK](https://github.com/TeamQQ/netriskscan-sdk-js) | Typed integration for JavaScript services. `npm install @netriskscan/sdk` |
+| [NetRiskScan CLI](https://github.com/TeamQQ/netriskscan-cli)                  | Terminal checks and automation. `npx netriskscan-cli check 8.8.8.8`       |
+| [Python SDK](https://github.com/TeamQQ/netriskscan-sdk-python)                | Python integrations. `pip install netriskscan`                            |
+| [.NET SDK](https://github.com/TeamQQ/netriskscan-sdk-dotnet)                  | C# and .NET integrations. `dotnet add package NetRiskScan`                |
+| [NetRiskScan Website](https://www.netriskscan.com/)                           | Interactive IP risk checks and product resources.                         |
 
 ## FAQ
 
-#### How do I check IP reputation in JavaScript?
+### How do I check IP reputation in JavaScript or TypeScript?
 
-Call `checkIp()` and read `result.risk` and `result.flags`:
+Install `@netriskscan/sdk` and call `client.checkIp(ip)` in your backend. Read `result.risk.index`,
+`result.risk.band` and `result.flags`. The built-in declarations type the results in TypeScript.
 
-```ts
-const result = await client.checkIp("8.8.8.8");
-console.log(result.risk.index, result.risk.band, result.flags);
-```
+### How do I detect proxy, VPN or Tor traffic in Node.js?
 
-#### How do I look up an IP address in Node.js or TypeScript?
+Read `flags.proxy`, `flags.vpn` and `flags.tor`. Use `flags.proxyType` for the reported proxy
+classification and preserve `null` as unknown. The Developer API supplies the detection signals,
+including Tor exit-node intelligence when available.
 
-The same `checkIp()` call works unchanged in Node.js and TypeScript — the SDK ships its own types, so
-no `@types/*` package is needed.
+### How do I identify datacenter IPs and look up the ASN?
 
-#### How do I detect a proxy IP address in JavaScript?
+Read `flags.datacenter`, `network.asn` and `network.organization` from the same
+[IP lookup response](#ip-risk-response).
 
-Read `result.flags.proxy` (and `result.flags.proxyType` when it's `true`) — see
-[Proxy, VPN, and Tor detection](#proxy-vpn-and-tor-detection).
+### Can I use the SDK on Cloudflare Workers, Bun or Deno?
 
-#### How do I detect VPN users in Node.js?
+Yes. All three provide the standard `fetch` the SDK uses. Store the key server-side and pass it
+explicitly to the client. See [Supported Runtimes](#supported-runtimes).
 
-Read `result.flags.vpn`. It is three-valued: `true` (detected), `false` (checked, not detected), or
-`null` (unknown) — never collapse `null` into `false`.
+### Can I make several lookups in one SDK call?
 
-#### Can JavaScript detect Tor exit nodes?
-
-Yes — `result.flags.tor` reports Tor infrastructure (including exit nodes) as detected by the
-NetRiskScan API; the detection itself runs server-side, not in the SDK.
-
-#### How do I detect datacenter IP addresses?
-
-Read `result.flags.datacenter` — see
-[Datacenter and network intelligence](#datacenter-and-network-intelligence).
-
-#### Can I use NetRiskScan in Cloudflare Workers, Bun, or Deno?
-
-Yes. The SDK has zero runtime dependencies and is built entirely on `fetch`, so it runs in any of
-those runtimes alongside Node.js 20+ — see [Supported Runtimes](#supported-runtimes).
+Call [`checkMany()`](#batch-processing) to run concurrent single-IP lookups and receive one result
+per input address. The same query-unit rules apply to every lookup.
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Tests run entirely against a mocked `fetch` and fake keys —
-never against the live API.
+See [CONTRIBUTING.md](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/CONTRIBUTING.md).
+The SDK tests use mocked HTTP and fake keys.
 
 ```bash
-npm install
-npm run lint && npm run typecheck && npm test && npm run build
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
 ## License
 
-[MIT](./LICENSE) © NetRiskScan
+[MIT](https://github.com/TeamQQ/netriskscan-sdk-js/blob/main/LICENSE) © NetRiskScan
