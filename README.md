@@ -46,7 +46,7 @@ console.log({
 **Ready for production?** Connect your application to the NetRiskScan Developer API.
 
 <!-- prettier-ignore -->
-[**Get an API key**](https://www.netriskscan.com/developer/register) · [Read the API docs](https://www.netriskscan.com/developer/docs) · [Compare plans](https://www.netriskscan.com/pricing.html) · [Open the developer console](https://www.netriskscan.com/developer/dashboard)
+[**Get an API key**](https://www.netriskscan.com/developer/register) · [Read the API docs](https://www.netriskscan.com/developer/docs) · [Compare plans](https://www.netriskscan.com/pricing.html) · [Open the developer console](https://www.netriskscan.com/developer)
 
 <!-- prettier-ignore -->
 [Features](#features) · [Production integration](#production-integration) · [Authentication](#authentication--usage) · [Billing](#billing--query-units) · [Response reference](#ip-risk-response) · [Error handling](#error-handling) · [FAQ](#faq)
@@ -139,7 +139,7 @@ export async function lookUpIp(ip: string, signal?: AbortSignal) {
 ## Authentication & Usage
 
 1. [Create a developer account](https://www.netriskscan.com/developer/register) and open the
-   [developer console](https://www.netriskscan.com/developer/dashboard).
+   [developer console](https://www.netriskscan.com/developer).
 2. In **API Keys**, create a key with the scopes your application needs.
 
    | Scope          | SDK methods                                                    |
